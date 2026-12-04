@@ -28,6 +28,6 @@ Built a repeatable submission pipeline for the Tianchi CSIG Generative Image Enh
 **Public repos** 28 · **Stars earned** 1 · **Public commits / 365d** 23 · **AI Observatory source lines** 2,556
 <!-- profile-stats:end -->
 
-GitHub Actions refreshes these figures daily. Repositories and earned stars cover public repos I own. Commits are my public default-branch commits indexed by GitHub Search over the past 365 days. Source lines count nonblank lines in tracked source files on the AI Observatory default branch.
+The figures above are a snapshot of public GitHub data. Repositories and earned stars cover public repos I own. Commits are my public default-branch commits indexed by GitHub Search over the past 365 days. Source lines count nonblank lines in tracked source files on the AI Observatory default branch.
 
 <sub>Neofetch-style profile inspired by [Andrew Grant](https://github.com/Andrew6rant/Andrew6rant). ASCII portrait derived from my Blue Hour profile image.</sub>
