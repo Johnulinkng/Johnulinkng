@@ -1,34 +1,49 @@
-"""Regenerate both GitHub terminal cards from the 48-column ASCII drawing."""
+"""Regenerate both GitHub terminal cards from the 64-column ASCII drawing and its tone map."""
 from html import escape
+from itertools import groupby
 from pathlib import Path
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 
 
+# The tone map follows the character drawing cell for cell, from the darkest
+# hair and jacket (0) to the brightest facial highlights (7).
+PALETTE = ("#436481", "#557894", "#789ab1", "#99bbcb",
+           "#c2d9df", "#d0e6e7", "#e6f4f2", "#f2fffb")
+CELL_WIDTH = 3.75
+CELL_HEIGHT = 6
+
+
 def portrait_at(x, y, width, height):
     lines = (ASSETS / "portrait.txt").read_text(encoding="ascii").splitlines()
-    columns = 48
-    if not lines or any(len(line) > columns or not line.isprintable() for line in lines if line):
-        raise ValueError("The portrait must contain printable ASCII lines of at most 48 columns.")
-    row_height = 300 / (len(lines) + 1)
+    tones = (ASSETS / "portrait-tones.txt").read_text(encoding="ascii").splitlines()
+    if len(lines) != 50 or len(tones) != len(lines):
+        raise ValueError("Expected 50 matching rows of portrait glyphs and tones.")
     rows = []
-    for row, line in enumerate(lines):
-        if not line.strip():
-            continue
-        ink = "#aed2d7"
-        if 17 <= row <= 32:  # Bring the brow, eyes and lips forward.
-            ink = "#e6f3ee"
-        elif row >= 37:
-            ink = "#85aeba"
-        glyphs = "".join(
-            f'<tspan x="{column * 5 + .25:g}">{escape(char)}</tspan>'
-            for column, char in enumerate(line) if char != " "
-        )
-        rows.append(f'<text y="{(row + 1) * row_height:.2f}" fill="{ink}">{glyphs}</text>')
+    for index, (line, shades) in enumerate(zip(lines, tones)):
+        if len(line) != len(shades) or len(line) > 64 or not line.isprintable():
+            raise ValueError(f"Invalid portrait row {index + 1}.")
+        spans = []
+        for shade, group in groupby(enumerate(shades), key=lambda cell: cell[1]):
+            cells = list(group)
+            start = cells[0][0]
+            run = line[start:start + len(cells)]
+            if shade == " " and run.isspace():
+                continue
+            if shade not in "01234567" or " " in run:
+                raise ValueError(f"Glyphs and tones disagree on row {index + 1}.")
+            ink = PALETTE[int(shade)]
+            spans.append(
+                f'<tspan x="{start * CELL_WIDTH:.2f}" fill="{ink}" '
+                f'textLength="{len(run) * CELL_WIDTH:.3f}" lengthAdjust="spacingAndGlyphs">'
+                f'{escape(run)}</tspan>'
+            )
+        if spans:
+            rows.append(f'<text y="{(index + .88) * CELL_HEIGHT:.2f}">{"".join(spans)}</text>')
     drawing = "\n".join(rows)
     return f'''<svg x="{x}" y="{y}" width="{width}" height="{height}" viewBox="0 0 240 300" aria-hidden="true">
-      <g xml:space="preserve" font-family="Menlo, Consolas, monospace" font-size="8.306" font-weight="700">
+      <g font-family="Menlo, Consolas, monospace" font-size="6.229" font-weight="700">
 {drawing}
       </g>
     </svg>'''
