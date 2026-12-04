@@ -22,7 +22,6 @@ LOGIN = "Johnulinkng"
 SOURCE_REPOSITORY = "Johnulinkng/-ai-update-"
 SOURCE_SUFFIXES = {".cjs", ".css", ".html", ".js", ".jsx", ".mjs", ".py", ".scss", ".ts", ".tsx"}
 NON_SOURCE_DIRS = {"build", "coverage", "dist", "node_modules", "vendor"}
-STAT_IDS = ("repos", "stars", "commits", "lines")
 GRAPHQL = """
 query ProfilePublicRepos($login: String!, $after: String) {
   user(login: $login) {
@@ -162,41 +161,34 @@ def replace_readme(text, stats):
     if len(list(marker.finditer(text))) != 1:
         raise ValueError("Expected exactly one profile-stats marker block in README.md.")
     fields = {
-        "Public repos": "repos",
+        "Repositories I own": "repos",
         "Stars earned": "stars",
-        "Public commits / 365d": "commits",
-        "AI Observatory source lines": "lines",
+        "Indexed commits · past 365 days": "commits",
+        "Source lines · AI Observatory": "lines",
     }
-    row = " · ".join(f"**{label}** {stats[key]:,}" for label, key in fields.items())
-    block = f"<!-- profile-stats:start -->\n{row}\n<!-- profile-stats:end -->"
+    rows = [f"| {label} | {stats[key]:,} |" for label, key in fields.items()]
+    block = "\n".join([
+        "<!-- profile-stats:start -->",
+        "| Metric | Count |",
+        "| --- | ---: |",
+        *rows,
+        "<!-- profile-stats:end -->",
+    ])
     return marker.sub(lambda _: block, text)
-
-
-def replace_svg(text, stats):
-    for key in STAT_IDS:
-        marker = re.compile(rf'(<(?:text|tspan)\b[^>]*\bid="stat-{key}"[^>]*>)[^<]*(</(?:text|tspan)>)')
-        if len(list(marker.finditer(text))) != 1:
-            raise ValueError(f'Expected exactly one text element with id="stat-{key}" in the SVG.')
-        text = marker.sub(lambda match: f"{match[1]}{stats[key]:,}{match[2]}", text)
-    return text
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Verify both update targets and print metrics without writing.")
+    parser.add_argument("--check", action="store_true", help="Validate the README and print metrics without writing.")
     args = parser.parse_args()
     repos, stars = public_repo_stats(os.environ.get("GITHUB_TOKEN"))
     commits = indexed_public_commits(datetime.now(timezone.utc).date())
     lines, revision = count_source_lines()
     stats = dict(repos=repos, stars=stars, commits=commits, lines=lines)
     readme_path = ROOT / "README.md"
-    svg_path = ROOT / "assets" / "terminal.svg"
-    # Check both markers before writing either document.
     readme = replace_readme(readme_path.read_text(encoding="utf-8"), stats)
-    svg = replace_svg(svg_path.read_text(encoding="utf-8"), stats)
     if not args.check:
         readme_path.write_text(readme, encoding="utf-8")
-        svg_path.write_text(svg, encoding="utf-8")
     print(json.dumps({**stats, "sourceRepository": SOURCE_REPOSITORY, "sourceRevision": revision}))
 
 
