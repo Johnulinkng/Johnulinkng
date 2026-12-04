@@ -1,31 +1,43 @@
-"""Regenerate both GitHub card sizes from the shared, editable ASCII portrait SVG."""
+"""Regenerate both GitHub terminal cards from the 48-column ASCII drawing."""
+from html import escape
 from pathlib import Path
-from xml.etree import ElementTree as ET
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
-NS = "{http://www.w3.org/2000/svg}"
-ET.register_namespace("", NS[1:-1])
 
 
 def portrait_at(x, y, width, height):
-    portrait = ET.parse(ASSETS / "portrait.svg").getroot()
-    portrait.attrib.update({
-        "x": str(x), "y": str(y), "width": str(width), "height": str(height),
-        "aria-hidden": "true",
-    })
-    for attribute in ("role", "aria-label", "aria-labelledby"):
-        portrait.attrib.pop(attribute, None)
-    for child in list(portrait):
-        if child.tag in (NS + "title", NS + "desc"):
-            portrait.remove(child)
-    return ET.tostring(portrait, encoding="unicode")
+    lines = (ASSETS / "portrait.txt").read_text(encoding="ascii").splitlines()
+    columns = 48
+    if not lines or any(len(line) > columns or not line.isprintable() for line in lines if line):
+        raise ValueError("The portrait must contain printable ASCII lines of at most 48 columns.")
+    row_height = 300 / (len(lines) + 1)
+    rows = []
+    for row, line in enumerate(lines):
+        if not line.strip():
+            continue
+        ink = "#aed2d7"
+        if 17 <= row <= 32:  # Bring the brow, eyes and lips forward.
+            ink = "#e6f3ee"
+        elif row >= 37:
+            ink = "#85aeba"
+        glyphs = "".join(
+            f'<tspan x="{column * 5 + .25:g}">{escape(char)}</tspan>'
+            for column, char in enumerate(line) if char != " "
+        )
+        rows.append(f'<text y="{(row + 1) * row_height:.2f}" fill="{ink}">{glyphs}</text>')
+    drawing = "\n".join(rows)
+    return f'''<svg x="{x}" y="{y}" width="{width}" height="{height}" viewBox="0 0 240 300" aria-hidden="true">
+      <g xml:space="preserve" font-family="Menlo, Consolas, monospace" font-size="8.306" font-weight="700">
+{drawing}
+      </g>
+    </svg>'''
 
 
 def card(width, height, content):
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">
   <title id="title">Hans · AI engineer</title>
-  <desc id="desc">A two-tone character portrait of Hans beside his terminal profile. He works on tool-using agents and evaluation.</desc>
+  <desc id="desc">An ASCII portrait of Hans beside his terminal profile. He works on tool-using agents and evaluation.</desc>
   <rect width="{width}" height="{height}" rx="12" fill="#101a23"/>
   <g font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" fill="#edf5f4">
 {content}

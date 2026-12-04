@@ -57,4 +57,4 @@ The figures above are a snapshot of public GitHub data. Repositories and earned 
 
 Built a repeatable submission pipeline for the Tianchi CSIG Generative Image Enhancement Challenge. The 100-image delivery and controlled comparisons are documented in the [experiment repository](https://github.com/Johnulinkng/-90-).
 
-<sub>Neofetch-style profile inspired by [Andrew Grant](https://github.com/Andrew6rant/Andrew6rant). ASCII portrait derived from my Blue Hour profile image.</sub>
+<sub>Neofetch-style profile inspired by [Andrew Grant](https://github.com/Andrew6rant/Andrew6rant). The [ASCII drawing](./assets/portrait.txt) is based on my Blue Hour portrait.</sub>
